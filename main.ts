@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Release Notes From Real Life (u-mgwals-release-notes-from-real-life-d5b2f040).
@@ -32,5 +32,11 @@ if (ENTRY !== ENTRY.trim()) {
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
-console.log(`wrote ${join(outDir, "entry.txt")} (${length} characters)`);
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, ENTRY, "utf8");
+if (readFileSync(outPath, "utf8") !== ENTRY) {
+  // A partial write or encoding drift would hand the judge a different line
+  // than the gated one, so fail loudly instead of reporting success.
+  throw new Error("entry.txt does not round-trip to the gated entry text");
+}
+console.log(`wrote ${outPath} (${length} characters)`);
